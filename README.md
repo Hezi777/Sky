@@ -1,11 +1,19 @@
 <p align="center">
-  <img src="native/Sky/Assets.xcassets/cloud-hero.imageset/cloud-hero.png" width="112" alt="Sky's cloud character">
+  <img src="native/Sky/Assets.xcassets/cloud-hero.imageset/cloud-hero.png" width="128" alt="Sky's cloud character">
 </p>
 
 <h1 align="center">Sky</h1>
 
 <p align="center">
   One calm dashboard for the day, instead of six apps every morning. Native on macOS and iOS.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Swift_6-F05138?style=for-the-badge&logo=swift&logoColor=white" alt="Swift 6">
+  <img src="https://img.shields.io/badge/SwiftUI-0A84FF?style=for-the-badge&logo=swift&logoColor=white" alt="SwiftUI">
+  <img src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/github/license/Hezi777/Sky?style=for-the-badge" alt="MIT license">
 </p>
 
 <p align="center">
@@ -73,7 +81,13 @@ native/ (SwiftUI)  →  backend/ (Next.js API)  →  GitHub, Notion, Spotify, IB
 
 ## Tech stack
 
-Swift 6, SwiftUI, Swift Charts and XcodeGen for the app. Next.js 16 and TypeScript for the backend.
+| Layer | Technology |
+|---|---|
+| App | Swift 6, SwiftUI, Swift Charts, XcodeGen |
+| Backend | Next.js 16 as a headless API, TypeScript |
+| AI | Groq |
+| Brokerage data | IBKR Flex Web Service, or a local gateway |
+| Storage | None. Everything is fetched live |
 
 ## Project structure
 
