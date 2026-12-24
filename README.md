@@ -1,220 +1,88 @@
 <p align="center">
-  <img src="./native/Sky/Assets.xcassets/cloud-hero.imageset/cloud-hero.png" width="120" height="120" alt="Sky cloud character" />
+  <img src="native/Sky/Assets.xcassets/cloud-hero.imageset/cloud-hero.png" width="112" alt="Sky's cloud character">
 </p>
 
-<h1 align="center"><b>Sky - Sof Kol Yom</b></h1>
-
-<p align="center">A single-user personal dashboard with a Next.js web backend, Electron desktop shell, and native SwiftUI macOS/iOS client.</p>
+<h1 align="center">Sky</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-black?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React_19-149ECA?style=for-the-badge&logo=react&logoColor=white" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Tailwind_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Groq-F55036?style=for-the-badge&logo=groq&logoColor=white" alt="Groq" />
-  <img src="https://img.shields.io/badge/private-repo-lightgrey?style=for-the-badge" alt="Private" />
+  One calm dashboard for the day, instead of six apps every morning. Native on macOS and iOS.
 </p>
 
 <p align="center">
-  <a href="#about">About</a> |
-  <a href="#dashboard">Dashboard</a> |
-  <a href="#screenshots">Screenshots</a> |
-  <a href="#tech-stack">Tech Stack</a> |
-  <a href="#getting-started">Getting Started</a> |
-  <a href="#connecting-services">Connecting Services</a>
+  <a href="#getting-started">Getting started</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="backend/docs/integrations.md">Connecting services</a> ·
+  <a href="docs/DESIGN.md">Design</a>
 </p>
 
----
+![The Sky dashboard in the morning, with calendar, portfolio, GitHub and music widgets under a cloudy sky](docs/screenshots/dashboard-morning.png)
 
-## About
+Sky shows your calendar, tasks, portfolio, code activity and music in one place, with a cloud that greets you and a palette that shifts through the day.
 
-Sky is a personal dashboard that replaces opening six apps every morning to check on the day. It is single-user (no auth, no multi-tenancy) and always live-fetched: there is no database and no cache.
+It is made for one person. There are no accounts, and you connect only the services you use.
 
-The repo has three app surfaces:
+## Widgets
 
-- `app/`, `components/`, `lib/`: Next.js web dashboard and API route backend.
-- `electron/`: Electron shell that packages the web app.
-- `native/`: SwiftUI macOS/iOS client generated with XcodeGen and backed by the same Next.js API routes.
+| Area | Services |
+|---|---|
+| Day | Google Calendar, TickTick, weather, daily quote |
+| Work | GitHub activity, Notion projects, quick-add links to Notion |
+| Money | Interactive Brokers portfolio, stock prices, Israeli mutual funds (TASE) |
+| Life | Spotify, Strava |
+| Greeting | A one-line summary of the day, written by a Groq model |
 
-Secrets stay in `.env.local` and never reach client code. External service calls go through `app/api/*` route handlers; the native app reuses those routes instead of duplicating privileged integrations.
-
-Each widget fetches independently with SWR, shows its own skeleton while loading, and falls back to a local error state if its service is not connected, so one missing connector does not break the rest of the page.
-
-## What's interesting here
-
-The point of Sky is not the dashboard, it is that **one backend contract serves
-three completely different clients**.
-
-```
-native/ (SwiftUI)  ─┐
-                    ├─▶ backend/ app/api/*  ─▶  GitHub, Notion, Spotify,
-legacy-web/ (frozen)─┘        └── lib/*          IBKR, Groq, TASE, Finnhub
-                    contract = backend/lib/types.ts
-```
-
-- **A single egress point.** Only `backend/` talks to external services. Every
-  client calls `localhost:3000/api/*`. One place holds credentials, one place to
-  rate-limit, one place to change when an upstream API breaks.
-- **`backend/lib/types.ts` is the single source of truth** for every response
-  shape. The Swift models in `native/Sky/Models/` are hand-mirrored against it, so
-  a response-shape change is a deliberate synchronized edit across two languages
-  rather than something that silently drifts.
-- **The backend is genuinely headless.** `app/page.tsx` and `app/layout.tsx` are
-  deliberate stubs that exist only so `next build` and `next dev` work. There is
-  no web UI in it at all. Next.js used purely as an API layer.
-- **Two documented exceptions to the rule.** The native client hits Open-Meteo and
-  ZenQuotes directly, because they need no key and no secret, so routing them
-  through the backend would add a hop for nothing. Exceptions written down beat
-  exceptions discovered later.
-- **Three independent roots.** `backend/` and `native/` each build standalone from
-  their own directory. The Swift project is generated by XcodeGen from
-  `native/project.yml`, so the `.xcodeproj` is never the source of truth.
-
-No database and no cache: everything is live-fetched, single-user, no auth. A
-constraint picked deliberately. It removes an entire category of staleness bugs
-at the cost of being useless offline.
-
----
-
-## Dashboard
-
-The page is a bento grid where each widget is sized by importance and content shape. It has a time-based greeting, a live clock, and a dark mode.
-
-| Widget                | Data surfaced                                                       | Status        |
-| --------------------- | ------------------------------------------------------------------ | ------------- |
-| Greeting (Groq AI)    | One-line AI summary of the day                                     | Live          |
-| GitHub                | Recent repos and contribution heatmap                             | Live          |
-| Notion - Projects     | Active projects from the Portfolio Tracker DB                     | Live          |
-| Notion - Next Task    | The most urgent in-progress project                              | Live          |
-| Resource Quick-Add    | Paste a URL, Groq classifies it, saved to the Notion Resources DB | Live          |
-| Spotify               | Now playing and recently played                                   | Needs OAuth   |
-| Google Calendar       | Next 5 events                                                     | Needs OAuth   |
-| TickTick              | Today's incomplete tasks                                          | Needs OAuth   |
-| Interactive Brokers   | Portfolio value, allocation donut, positions via official Flex snapshots or local IBKR Gateway | Needs setup   |
-| Fair (Maya / TASE)    | Israeli mutual fund unit price, personal contributions, and P&L tracker                        | Live (no auth) |
-
-See [`docs/integrations.md`](./docs/integrations.md) for auth setup per service.
-
-## Screenshots
-
-The dashboard shifts palette through the day.
-
-| Morning |
-|---|
-| ![Dashboard, morning](docs/screenshots/dashboard-morning.png) |
+Each widget loads on its own, so one missing connection never breaks the rest.
 
 | Afternoon | Evening |
 |---|---|
-| ![Dashboard, afternoon](docs/screenshots/dashboard-afternoon.png) | ![Dashboard, evening](docs/screenshots/dashboard-evening.png) |
+| ![The dashboard in the afternoon](docs/screenshots/dashboard-afternoon.png) | ![The dashboard in the evening](docs/screenshots/dashboard-evening.png) |
 
-## Tech Stack
+## Getting started
 
-| Layer             | Technology                                          |
-| ----------------- | --------------------------------------------------- |
-| Web framework     | Next.js (App Router, Turbopack)                     |
-| Language          | TypeScript 5 (strict)                               |
-| UI library        | React 19                                            |
-| Components        | shadcn/ui Nova (Base UI primitives), lucide + react-icons |
-| Styling           | Tailwind CSS v4 (CSS-first `@theme` tokens)         |
-| Data fetching     | SWR (per-widget, client-side)                       |
-| Web charts        | Recharts                                            |
-| Native app        | SwiftUI, Swift 6, XcodeGen                          |
-| Native charts     | Swift Charts                                        |
-| AI                | Groq (`llama-3.1-8b-instant`, `llama-3.3-70b`)      |
-| Linter            | ESLint 9 (`eslint-config-next`)                     |
-| Brokerage data    | Official IBKR Flex Web Service + optional Client Portal Gateway |
-| Deployment        | Vercel                                              |
+You need Node.js 20 or later, macOS 26, Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-No database. No background jobs. Data is fetched on demand by the API routes.
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 20+
-- API credentials for whichever services you want to enable (see [Connecting Services](#connecting-services))
-
-### 1. Install
+**1. Start the backend**
 
 ```bash
+git clone https://github.com/Hezi777/Sky.git
+cd Sky/backend
 npm install
+cp .env.local.example .env.local   # add keys for the services you want
+npm run dev                        # http://localhost:3000
 ```
 
-### 2. Configure environment
+**2. Build the Mac app**
 
 ```bash
-cp .env.local.example .env.local
+cd ../native
+./build-mac.sh
+open .build/Build/Products/Debug/Sky.app
 ```
 
-Fill in the credentials for the services you want. `.env.local` is gitignored. GitHub, Notion, and Groq only need their token or key; the OAuth services need a one-time flow (below).
+GitHub, Notion and Groq need only a key. Google Calendar and Spotify need a one-time sign-in script. [Connecting services](backend/docs/integrations.md) covers each one.
 
-### 3. Run
+## How it works
 
-```bash
-npm run dev      # dev server at http://localhost:3000
-npm run build    # production build
-npm run lint     # eslint
+```
+native/ (SwiftUI)  →  backend/ (Next.js API)  →  GitHub, Notion, Spotify, IBKR, Groq, ...
 ```
 
-The shell renders right away. Each widget loads its own data, and any service you have not connected shows its error state without affecting the others.
+- **One place for secrets.** Only the backend holds credentials and talks to private services. The app calls two public APIs directly, for weather and the daily quote.
+- **One contract.** [`backend/lib/types.ts`](backend/lib/types.ts) defines every response, and the Swift models mirror it.
+- **A headless backend.** Next.js is used purely as an API layer, with no web pages.
 
-## Repo Structure
+## Tech stack
 
-```text
-app/                 Next.js App Router pages and API routes
-components/          Web dashboard components and widgets
-lib/                 Web/API integration clients, shared types, Groq helpers
-electron/            Electron source
-electron-dist/       Generated Electron output (ignored)
-native/
-  project.yml        XcodeGen source of truth
-  Sky/               SwiftUI source, models, stores, assets, widgets
-  docs/              Native build and SwiftUI notes
-  Sky.xcodeproj/     Generated by XcodeGen (ignored)
-  .build*/           Xcode build output (ignored)
-public/              Web/Electron static assets, including .icon source bundle
-assets/              Release artwork, DMG backgrounds, source assets
-release/             Generated releases (ignored): electron/<version>/, native/<version>/
-scripts/             Local setup/build scripts
+Swift 6, SwiftUI, Swift Charts and XcodeGen for the app. Next.js 16 and TypeScript for the backend.
+
+## Project structure
+
 ```
-
-`native/project.yml` is canonical for the Xcode project. Regenerate `native/Sky.xcodeproj/` instead of editing it by hand.
-
-## Connecting Services
-
-Full details are in [`docs/integrations.md`](./docs/integrations.md). Quick reference:
-
-- **GitHub**: set `GITHUB_PAT` and `GITHUB_USERNAME`. Works immediately.
-- **Notion**: create an integration, share the Portfolio Tracker and Resources databases with it (DB, then ... menu, then Connections), then set `NOTION_TOKEN` and the two DB IDs.
-- **Groq**: set `GROQ_API_KEY` (free tier at console.groq.com).
-- **Spotify, Google Calendar, TickTick**: run the one-time OAuth helper from the project root to get a refresh token:
-
-  ```bash
-  node scripts/get-spotify-token.mjs
-  node scripts/get-google-token.mjs
-  node scripts/get-ticktick-token.mjs
-  ```
-
-  Each one prints the redirect URI to register and the line to paste into `.env.local`. See [`scripts/README.md`](./scripts/README.md).
-- **Interactive Brokers**: for persistent read-only portfolio snapshots, enable IBKR Flex Web Service, create an Activity Flex Query with Open Positions and Net Asset Value, then set `IBKR_DATA_SOURCE=flex`, `IBKR_FLEX_TOKEN`, and `IBKR_FLEX_QUERY_ID`. For live gateway data, run `npm run ibkr:setup`, `npm run ibkr:start`, then log in at `https://localhost:5001`.
-
-## Desktop app
-
-Sky is also packaged as a desktop app (Electron) for macOS and Windows. Build locally with `npm run electron:build` (output in `release/electron/<version>/`), or grab a build from CI via `workflow_dispatch` or a `v*` tag release. See [`docs/desktop.md`](./docs/desktop.md) for setup, config location, logs, and install notes (Gatekeeper / SmartScreen).
-
-## Native app
-
-The SwiftUI client lives in `native/` and targets macOS/iOS. It uses the root Next.js API routes as its backend, so run the web server locally when testing live integrations:
-
-```bash
-npm run dev
-npm run native:generate
-npm run native:build
-npm run native:dist
+backend/   API routes, integration clients, sign-in scripts
+native/    SwiftUI app, build scripts, XcodeGen project
+docs/      architecture, design, screenshots
 ```
-
-`native:build` creates `native/.build/Build/Products/Debug/Sky.app`. `native:dist` packages it as `release/native/<version>/Sky-native.dmg` using `assets/dmg/native-background.png` as the DMG background. Native build output stays under ignored Xcode build folders. The source files to edit are under `native/Sky/`.
 
 ## License
 
-Unlicensed, private personal project.
+[MIT](LICENSE)
